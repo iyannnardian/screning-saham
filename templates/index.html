@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoBDM Stock Screener Dashboard - Premium Edition</title>
+    
+    <!-- Meta SEO -->
+    <meta name="description" content="Dashboard screener saham otomatis dari data NeoBDM dengan metode Bandarmologi, Volume, dan Foreign Flow. Pangkas waktu analisa Anda secara efisien.">
+    <meta name="author" content="StockScreener AI">
+    
+    <!-- Google Fonts: Outfit (Display) & Inter (Body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand-wrapper">
+                <div class="logo-glow"></div>
+                <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                <div class="brand-text">
+                    <h1>STOCK<span class="highlight">SCREENER</span></h1>
+                    <span class="tagline">Bandarmologi & Akumulasi AI</span>
+                </div>
+            </div>
+            <div class="status-indicator-wrapper">
+                <span class="status-dot green"></span>
+                <span id="api-status-text">Server Active</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-content">
+            
+            <!-- Controls & Config Section -->
+            <section class="config-section card glass">
+                <h2 class="section-title">Konfigurasi Screener</h2>
+                <div class="control-grid">
+                    
+                    <!-- Selection Mode -->
+                    <div class="control-group">
+                        <label for="accumulation-select" class="control-label">Logika Akumulasi</label>
+                        <div class="select-wrapper">
+                            <select id="accumulation-select">
+                                <option value="2day" selected>Akumulasi Minimal 2 Hari (dn-1 & dn-0 > 0)</option>
+                                <option value="4day">Akumulasi Ideal 4 Hari (dn-3 s/d dn-0 > 0)</option>
+                            </select>
+                            <svg class="select-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </div>
+                    </div>
+                    
+                    <!-- Toggle Liquidity -->
+                    <div class="control-group">
+                        <label class="control-label">Filter Likuiditas</label>
+                        <div class="toggle-wrapper">
+                            <span class="toggle-description">Hanya saham Likuid (Kategori 'v')</span>
+                            <label class="switch-toggle" for="liquidity-toggle">
+                                <input type="checkbox" id="liquidity-toggle" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Toggle Consecutive Volume -->
+                    <div class="control-group">
+                        <label class="control-label">Filter Volume Akumulasi</label>
+                        <div class="toggle-wrapper">
+                            <span class="toggle-description">Min. 3 Hari Berturut-turut ≥ 2 Miliar</span>
+                            <label class="switch-toggle" for="volume-toggle">
+                                <input type="checkbox" id="volume-toggle">
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Button -->
+                    <div class="action-wrapper">
+                        <button id="run-screener-btn" class="btn primary-glowing">
+                            <span class="btn-text">Jalankan Screener</span>
+                            <div class="btn-glow"></div>
+                        </button>
+                    </div>
+                    
+                </div>
+
+                <!-- Divider -->
+                <hr class="divider">
+
+                <!-- Advanced Filters Collapsible Header -->
+                <div class="advanced-filters-header" id="toggle-advanced-filters">
+                    <span class="advanced-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="filter-icon"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                        Filter Lanjutan (Harga & Akumulasi Harian)
+                    </span>
+                    <span class="toggle-icon">▼</span>
+                </div>
+
+                <!-- Advanced Filters Content -->
+                <div class="advanced-filters-content" id="advanced-filters-content">
+                    <div class="advanced-grid">
+                        <!-- Harga Min -->
+                        <div class="control-group">
+                            <label for="price-min" class="control-label">Harga Saham Terendah (Min)</label>
+                            <input type="number" id="price-min" placeholder="Contoh: 50" min="0">
+                        </div>
+                        <!-- Harga Max -->
+                        <div class="control-group">
+                            <label for="price-max" class="control-label">Harga Saham Tertinggi (Max)</label>
+                            <input type="number" id="price-max" placeholder="Contoh: 10000" min="0">
+                        </div>
+                        <!-- Akumulasi dn-0 -->
+                        <div class="control-group">
+                            <label for="accum-dn0" class="control-label">Min Accum dn-0</label>
+                            <input type="number" step="0.1" id="accum-dn0" placeholder="Contoh: 0.5">
+                        </div>
+                        <!-- Akumulasi dn-1 -->
+                        <div class="control-group">
+                            <label for="accum-dn1" class="control-label">Min Accum dn-1</label>
+                            <input type="number" step="0.1" id="accum-dn1" placeholder="Contoh: 0.5">
+                        </div>
+                        <!-- Akumulasi dn-2 -->
+                        <div class="control-group">
+                            <label for="accum-dn2" class="control-label">Min Accum dn-2</label>
+                            <input type="number" step="0.1" id="accum-dn2" placeholder="Contoh: 0.5">
+                        </div>
+                        <!-- Akumulasi dn-3 -->
+                        <div class="control-group">
+                            <label for="accum-dn3" class="control-label">Min Accum dn-3</label>
+                            <input type="number" step="0.1" id="accum-dn3" placeholder="Contoh: 0.5">
+                        </div>
+                    </div>
+                    <div class="advanced-actions">
+                        <button id="reset-filters-btn" class="btn secondary">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
+                            <span>Reset Filter Lanjutan</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Statistics Summary Cards -->
+            <section class="stats-section">
+                <!-- Total Scanned -->
+                <div class="stat-card glass" id="total-scanned-card">
+                    <div class="stat-icon-wrapper blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-label">Total Saham Di-scan</span>
+                        <h3 class="stat-value" id="stat-total-scanned">-</h3>
+                    </div>
+                </div>
+
+                <!-- Passed Screening -->
+                <div class="stat-card glass" id="passed-screening-card">
+                    <div class="stat-icon-wrapper green">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-label">Lolos Screening</span>
+                        <h3 class="stat-value" id="stat-passed-screening">-</h3>
+                    </div>
+                </div>
+
+                <!-- Last Update Time -->
+                <div class="stat-card glass" id="status-card">
+                    <div class="stat-icon-wrapper purple">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                    <div class="stat-details">
+                        <span class="stat-label">Terakhir Diperbarui</span>
+                        <h3 class="stat-value text-sm" id="stat-last-updated">Belum Dijalankan</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section card glass">
+                
+                <!-- Table Controls Header -->
+                <div class="results-header">
+                    <h2 class="section-title">Hasil Screening Saham</h2>
+                    
+                    <div class="results-actions">
+                        <!-- Search Ticker -->
+                        <div class="search-box">
+                            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" id="search-bar" placeholder="Cari kode saham...">
+                        </div>
+                        
+                        <!-- Copy Ticker List Button -->
+                        <button id="copy-tickers-btn" class="btn secondary" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            <span>Salin Semua Ticker</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table Content Wrapper -->
+                <div class="table-container">
+                    
+                    <!-- Loading View -->
+                    <div id="loading-spinner" class="table-overlay hidden">
+                        <div class="loader"></div>
+                        <p class="overlay-text">Menarik data real-time dari NeoBDM...</p>
+                    </div>
+
+                    <!-- Empty State View -->
+                    <div id="empty-state" class="table-overlay">
+                        <svg class="empty-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                        <p class="overlay-text">Silakan klik "Jalankan Screener" untuk memuat data saham</p>
+                    </div>
+
+                    <!-- The Screener Data Table -->
+                    <table id="screener-table" class="data-table hidden">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">No</th>
+                                <th class="sortable" data-sort="symbol" style="width: 150px;">Ticker <span class="sort-indicator"></span></th>
+                                <th style="width: 120px;">Likuiditas</th>
+                                <th class="sortable" data-sort="price" style="width: 130px;">Harga <span class="sort-indicator"></span></th>
+                                <th class="sortable" data-sort="%1d" style="width: 130px;">Perubahan (%) <span class="sort-indicator"></span></th>
+                                <th class="sortable" data-sort="dn-0" style="width: 140px;">Accum dn-0 <span class="sort-indicator"></span></th>
+                                <th class="sortable" data-sort="dn-1" style="width: 140px;">Accum dn-1 <span class="sort-indicator"></span></th>
+                                <th class="sortable" data-sort="dn-2" style="width: 140px;">Accum dn-2 <span class="sort-indicator"></span></th>
+                                <th class="sortable" data-sort="dn-3" style="width: 140px;">Accum dn-3 <span class="sort-indicator"></span></th>
+                                <th style="width: 150px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="screener-table-body">
+                            <!-- JS Will Render Rows Here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 StockScreener AI. Didukung oleh data Bandarmologi NeoBDM.</p>
+        </footer>
+        
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-notification" class="toast hidden">
+        <span id="toast-message">Kopi berhasil disalin!</span>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
